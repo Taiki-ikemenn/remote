@@ -92,7 +92,16 @@ func (c *Capture) run() {
 			grabbers = []bool{false}
 		}
 	}
-	for _, gdi := range grabbers {
+	for gi, gdi := range grabbers {
+		if gdi && gi > 0 { // 高速方式(DXGI)が全部だめだった: 次回から最初からGDIを使う
+			cfgMu.Lock()
+			if cfg.Grab == "" {
+				cfg.Grab = "gdi"
+				saveConfigLocked()
+				log.Println("この画面は高速方式を使えないため、標準方式(GDI)を記憶しました")
+			}
+			cfgMu.Unlock()
+		}
 		for _, enc := range encs {
 			if c.isStopped() {
 				return
@@ -258,7 +267,7 @@ func buildFFArgs(o CapOpts, enc string, gdi bool, port int) []string {
 		"-b:v", fmt.Sprintf("%dk", br), "-maxrate", fmt.Sprintf("%dk", br), "-bufsize", fmt.Sprintf("%dk", buf)}
 	switch enc {
 	case "h264_nvenc":
-		a = append(a, "-c:v", "h264_nvenc", "-preset", "p4", "-tune", "ll", "-rc", "cbr", "-zerolatency", "1", "-forced-idr", "1", "-profile:v", prof)
+		a = append(a, "-c:v", "h264_nvenc", "-preset", "p4", "-tune", "ll", "-rc", "vbr", "-zerolatency", "1", "-forced-idr", "1", "-profile:v", prof)
 		a = append(a, common...)
 	case "h264_qsv":
 		a = append(a, "-c:v", "h264_qsv", "-preset", "veryfast", "-look_ahead", "0", "-profile:v", prof)

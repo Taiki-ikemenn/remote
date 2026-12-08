@@ -33,6 +33,7 @@ type Config struct {
 	MuteHost        bool                   `json:"muteHost"`
 	UploadDir       string                 `json:"uploadDir"`
 	Grab            string                 `json:"grab"` // "", "gdi", "dd"
+	Migrated        int                    `json:"migrated"`
 	DisplayDefaults map[string]DispDefault `json:"displayDefaults"`
 }
 
@@ -65,6 +66,12 @@ func loadConfig() {
 	}
 	if cfg.BitrateMbps <= 0 {
 		cfg.BitrateMbps = 40
+	}
+	if cfg.Migrated < 1 { // v1.3: 既定を無線向けに(高すぎるビットレートと自動で入った互換モードを戻す)
+		cfg.BitrateMbps = 15
+		cfg.Baseline = false
+		cfg.Migrated = 1
+		defer saveConfigLocked()
 	}
 	if cfg.DisplayDefaults == nil {
 		cfg.DisplayDefaults = map[string]DispDefault{}

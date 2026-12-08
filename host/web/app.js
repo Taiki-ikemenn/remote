@@ -248,16 +248,28 @@ function onCtrl(m) {
 setInterval(() => { if (S.ctrl && S.ctrl.readyState === 'open') sendCtrl({ t: 'ping', ts: performance.now() }); }, 2000);
 
 /* ---- 映像が出ないときの自己診断 ---- */
-let noVid = 0, noData = 0, triedFix = false;
+let noVid = 0, noData = 0, triedFix = false, stall = 0, lastFrames = -1, lastCut = 0;
 function diag() {
   if ($('#stage').hidden) return;
   const k = (S.stats && S.stats.kbps) || 0, ok = v.videoWidth > 0 && !v.paused;
-  if (ok) { noVid = noData = 0; return; }
+  if (ok) {
+    noVid = noData = 0;
+    // 映像は出ているのにコマが進まない(回線が追いつかない)ときは、ビットレートを下げる
+    let fr = -1; try { fr = v.getVideoPlaybackQuality().totalVideoFrames; } catch { }
+    if (fr >= 0 && k >= 5 && fr === lastFrames) stall++; else stall = 0;
+    lastFrames = fr;
+    if (stall >= 3 && performance.now() - lastCut > 8000) {
+      stall = 0; lastCut = performance.now();
+      const cur = (S.state && S.state.mbps) || 15, nx = Math.max(3, Math.floor(cur / 2));
+      if (nx < cur) { sendCtrl({ t: 'q', mbps: nx }); toast('映像が止まるため、画質を ' + nx + ' Mbps に下げます', 5000); }
+    }
+    return;
+  }
   if (k < 5) noData++; else { noData = 0; noVid++; }
   if (noData === 6) toast('PCから映像が届いていません。PCの管理画面(127.0.0.1:8765/admin)のログを見てください', 8000);
   if (noVid === 5) {
     v.play().catch(() => { });
-    if (!triedFix) { triedFix = true; sendCtrl({ t: 'q', baseline: true, maxh: 1080 }); toast('映像を表示できないため、互換モードと1080pで試しています', 6000); }
+    if (!triedFix) { triedFix = true; sendCtrl({ t: 'q', baseline: true }); toast('映像を表示できないため、互換モードで試しています', 6000); }
   }
 }
 v.addEventListener('playing', () => { noVid = noData = 0; });
@@ -600,7 +612,7 @@ function renderSettings(keepScroll) {
   <div class="line"><div>${esc(st.host || '-')}${S.hello && S.hello.version ? ' (v' + esc(S.hello.version) + ')' : ''}<small id="statLine"></small></div><button class="mini d" data-act="disc">切断</button></div>`;
   html += `<div class="sec">画質</div>
   <div class="line"><span>フレームレート</span><select data-q="fps">${opts([[30, '30 fps'], [60, '60 fps (おすすめ)'], [90, '90 fps'], [120, '120 fps (実験的)']], st.fps || 60)}</select></div>
-  <div class="line"><span>ビットレート<small>大きいほどきれい。Wi-Fiが遅いと乱れます</small></span><select data-q="mbps">${opts([[10, '10 Mbps'], [20, '20 Mbps'], [40, '40 Mbps (おすすめ)'], [80, '80 Mbps (高画質)'], [120, '120 Mbps (最高)']], st.mbps || 40)}</select></div>
+  <div class="line"><span>ビットレート<small>大きいほどきれい。Wi-Fiが遅いと乱れます</small></span><select data-q="mbps">${opts([...new Set([3, 5, 8, 10, 15, 20, 30, 40, 80, 120, st.mbps || 15])].sort((x, y) => x - y).map((n) => [n, n + ' Mbps' + (n === 15 ? ' (おすすめ)' : n === 40 ? ' (回線が速いとき)' : '')]), st.mbps || 15)}</select></div>
   <div class="line"><span>最大の解像度<small>下げると軽くなります</small></span><select data-q="maxh">${opts([[0, '元のまま'], [1440, '1440p'], [1080, '1080p'], [720, '720p']], st.maxh || 0)}</select></div>
   <div class="line"><span>互換モード<small>映像が出ないときだけオン</small></span>${tog('baseline', st.baseline)}</div>`;
   html += `<div class="sec">操作</div>
