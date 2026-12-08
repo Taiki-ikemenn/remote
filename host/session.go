@@ -394,12 +394,7 @@ func (s *Session) startAudio() {
 	cfgMu.Lock()
 	mute := cfg.MuteHost
 	cfgMu.Unlock()
-	if mute {
-		if m := setHostMute(true); m != "" {
-			s.sendJSON(map[string]any{"t": "err", "msg": m})
-		}
-	}
-	stop, err := startAudioCapture(func(rate, ch int, pcm []int16) {
+	stop, msg, err := startAudioCapture(mute, func(rate, ch int, pcm []int16) {
 		if dc == nil || dc.ReadyState() != webrtc.DataChannelStateOpen || dc.BufferedAmount() > 512*1024 {
 			return
 		}
@@ -411,6 +406,9 @@ func (s *Session) startAudio() {
 		}
 		_ = dc.Send(b)
 	})
+	if msg != "" {
+		s.sendJSON(map[string]any{"t": "err", "msg": msg})
+	}
 	if err != nil {
 		log.Println("音声の取得に失敗:", err)
 		restoreHostMute()
@@ -529,13 +527,7 @@ func (s *Session) handleCtrl(data []byte) {
 				if stop != nil {
 					stop()
 				}
-				if m.On {
-					if msg := setHostMute(true); msg != "" {
-						s.sendJSON(map[string]any{"t": "err", "msg": msg})
-					}
-				} else {
-					restoreHostMute()
-				}
+				restoreHostMute()
 				s.startAudio()
 			}()
 		}

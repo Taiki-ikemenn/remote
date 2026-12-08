@@ -35,6 +35,7 @@ type Config struct {
 	Grab            string                 `json:"grab"` // "", "gdi", "dd"
 	Migrated        int                    `json:"migrated"`
 	SavedAudio      string                 `json:"savedAudio"`
+	MutedByApp      bool                   `json:"mutedByApp"`
 	DisplayDefaults map[string]DispDefault `json:"displayDefaults"`
 }
 

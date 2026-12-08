@@ -187,6 +187,7 @@ func setHostMute(on bool) string {
 }
 
 func restoreHostMute() {
+	restoreEndpointMute()
 	routeMu.Lock()
 	prev := savedAudio
 	savedAudio = ""
@@ -215,7 +216,15 @@ func restoreHostMute() {
 func recoverAudioRoute() {
 	cfgMu.Lock()
 	prev := cfg.SavedAudio
+	stuckMute := cfg.MutedByApp
 	cfgMu.Unlock()
+	if stuckMute { // 前回、ミュートしたまま終了していたら、ミュートを解く
+		epMuteMu.Lock()
+		f := false
+		savedEpMute = &f
+		epMuteMu.Unlock()
+		restoreEndpointMute()
+	}
 	if prev == "" {
 		return
 	}
@@ -226,7 +235,7 @@ func recoverAudioRoute() {
 }
 
 // 既定の再生デバイスの音をそのまま取り込む(WASAPI ループバック)
-func startAudioCapture(cb func(rate, ch int, pcm []int16)) (func(), error) {
+func startDefaultLoopback(cb func(rate, ch int, pcm []int16)) (func(), error) {
 	stop := make(chan struct{})
 	ready := make(chan error, 1)
 	go func() {
@@ -324,4 +333,99 @@ func startAudioCapture(cb func(rate, ch int, pcm []int16)) (func(), error) {
 		return nil, fmt.Errorf("%v", err)
 	}
 	return func() { close(stop) }, nil
+}
+
+// ---- PCのスピーカー(既定の出力)のミュート。プロセスループバックのときに使う --------
+
+var (
+	epMuteMu    sync.Mutex
+	savedEpMute *bool
+	capPre      bool
+)
+
+func endpointMute(on bool) {
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		defer comInit()()
+		mmde, dev, err := defaultRender()
+		if err != nil {
+			return
+		}
+		defer mmde.Release()
+		defer dev.Release()
+		var aev *wca.IAudioEndpointVolume
+		if err := dev.Activate(wca.IID_IAudioEndpointVolume, wca.CLSCTX_ALL, nil, &aev); err != nil {
+			return
+		}
+		defer aev.Release()
+		epMuteMu.Lock()
+		defer epMuteMu.Unlock()
+		if savedEpMute == nil {
+			var cur bool
+			if aev.GetMute(&cur) == nil {
+				savedEpMute = &cur
+			}
+		}
+		_ = aev.SetMute(on, nil)
+		cfgMu.Lock()
+		cfg.MutedByApp = on
+		saveConfigLocked()
+		cfgMu.Unlock()
+	}()
+	<-done
+}
+
+func restoreEndpointMute() {
+	epMuteMu.Lock()
+	prev := savedEpMute
+	savedEpMute = nil
+	epMuteMu.Unlock()
+	if prev == nil {
+		return
+	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		defer comInit()()
+		mmde, dev, err := defaultRender()
+		if err != nil {
+			return
+		}
+		defer mmde.Release()
+		defer dev.Release()
+		var aev *wca.IAudioEndpointVolume
+		if err := dev.Activate(wca.IID_IAudioEndpointVolume, wca.CLSCTX_ALL, nil, &aev); err != nil {
+			return
+		}
+		defer aev.Release()
+		_ = aev.SetMute(*prev, nil)
+		cfgMu.Lock()
+		cfg.MutedByApp = false
+		saveConfigLocked()
+		cfgMu.Unlock()
+	}()
+	<-done
+}
+
+// 音の取り込みを始める。mute=true のときは、PCのスピーカーを鳴らさない。
+// 1) プロセスループバック(スピーカーをミュートしても音が取れる)
+// 2) だめなら、仮想デバイスへ出力先を切り替えてループバック
+func startAudioCapture(mute bool, cb func(rate, ch int, pcm []int16)) (func(), string, error) {
+	if stop, err := startProcessLoopback(cb); err == nil {
+		capPre = true
+		if mute {
+			endpointMute(true)
+		}
+		return stop, "", nil
+	} else {
+		log.Println("プロセスループバックは使えませんでした:", err)
+	}
+	capPre = false
+	msg := ""
+	if mute {
+		msg = setHostMute(true)
+	}
+	stop, err := startDefaultLoopback(cb)
+	return stop, msg, err
 }

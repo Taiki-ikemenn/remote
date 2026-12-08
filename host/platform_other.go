@@ -64,7 +64,10 @@ func inputWheel(dx, dy float64)           { log.Printf("[test] wheel %.2f %.2f",
 func inputKey(code string, down bool)     { log.Printf("[test] key %s down=%v", code, down) }
 func inputText(text string)               { log.Printf("[test] text %q", text) }
 
-func startAudioCapture(cb func(rate, ch int, pcm []int16)) (func(), error) {
+func startAudioCapture(mute bool, cb func(rate, ch int, pcm []int16)) (func(), string, error) {
+	if mute {
+		setHostMute(true)
+	}
 	stop := make(chan struct{})
 	go func() {
 		const rate = 48000
@@ -86,7 +89,7 @@ func startAudioCapture(cb func(rate, ch int, pcm []int16)) (func(), error) {
 			cb(rate, 2, pcm)
 		}
 	}()
-	return func() { close(stop) }, nil
+	return func() { close(stop) }, "", nil
 }
 
 var _ = binary.LittleEndian
