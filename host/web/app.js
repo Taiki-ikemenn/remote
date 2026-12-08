@@ -412,8 +412,7 @@ function tDown(e) {
       click(nn, 2);
     }, 480);
     if (P.touchMode === 'pad' && now - lastTap.t < 450 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40) {
-      g.padDrag = true; clearTimeout(g.timer);
-      sendCtrl({ t: 'md', x: S.cur.x, y: S.cur.y, b: 0 });
+      g.padCand = true; // 動かしたらドラッグ、動かさず離したらダブルクリック
     }
   } else if (n === 2) {
     if (g && g.kind === 'single') { clearTimeout(g.timer); if (g.drag || g.padDrag) sendCtrl({ t: 'mu', x: S.cur.x, y: S.cur.y, b: 0 }); }
@@ -430,7 +429,7 @@ function tMove(e) {
   const dx = e.clientX - p.lx, dy = e.clientY - p.ly;
   p.lx = p.x = e.clientX; p.ly = p.y = e.clientY;
   if (g.kind === 'single' && e.pointerId === g.id) {
-    if (!g.moved && Math.hypot(e.clientX - g.sx, e.clientY - g.sy) > 8) { g.moved = true; clearTimeout(g.timer); if (P.touchMode !== 'pad' && !g.fired) { const n0 = toNorm(g.sx, g.sy); sendCtrl({ t: 'md', x: n0.x, y: n0.y, b: 0 }); g.drag = true; S.cur = n0; } }
+    if (!g.moved && Math.hypot(e.clientX - g.sx, e.clientY - g.sy) > 8) { g.moved = true; clearTimeout(g.timer); if (g.padCand) { g.padDrag = true; sendCtrl({ t: 'md', x: S.cur.x, y: S.cur.y, b: 0 }); } if (P.touchMode !== 'pad' && !g.fired) { const n0 = toNorm(g.sx, g.sy); sendCtrl({ t: 'md', x: n0.x, y: n0.y, b: 0 }); g.drag = true; S.cur = n0; } }
     if (!g.moved) return;
     if (P.touchMode === 'pad') {
       const r = layoutRect(), k = P.sens;
