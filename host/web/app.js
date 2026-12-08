@@ -48,6 +48,7 @@ async function pollHello() {
   renderHosts();
 }
 function renderHosts() {
+  $('#netLabel').textContent = '同じWi-Fi内' + (S.hello && S.hello.version ? ' ・ PCアプリ v' + S.hello.version : '');
   const list = $('#hostList'); list.innerHTML = '';
   const h = S.hello;
   const paired = !!(S.self && S.self.deviceId);
@@ -596,7 +597,7 @@ function renderSettings(keepScroll) {
   const ipad = ipadRes();
   let html = '';
   html += `<div class="sec">つながっているPC</div>
-  <div class="line"><div>${esc(st.host || '-')}<small id="statLine"></small></div><button class="mini d" data-act="disc">切断</button></div>`;
+  <div class="line"><div>${esc(st.host || '-')}${S.hello && S.hello.version ? ' (v' + esc(S.hello.version) + ')' : ''}<small id="statLine"></small></div><button class="mini d" data-act="disc">切断</button></div>`;
   html += `<div class="sec">画質</div>
   <div class="line"><span>フレームレート</span><select data-q="fps">${opts([[30, '30 fps'], [60, '60 fps (おすすめ)'], [90, '90 fps'], [120, '120 fps (実験的)']], st.fps || 60)}</select></div>
   <div class="line"><span>ビットレート<small>大きいほどきれい。Wi-Fiが遅いと乱れます</small></span><select data-q="mbps">${opts([[10, '10 Mbps'], [20, '20 Mbps'], [40, '40 Mbps (おすすめ)'], [80, '80 Mbps (高画質)'], [120, '120 Mbps (最高)']], st.mbps || 40)}</select></div>

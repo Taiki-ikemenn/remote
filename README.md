@@ -41,3 +41,9 @@ PCの管理画面は `http://127.0.0.1:8765/admin` (PC本体からのみ開け�
 cd host
 GOOS=windows GOARCH=amd64 go build -ldflags "-s -w" -o ../dist/iPadRemote.exe .
 ```
+
+## アップデート
+
+- Windows: 動いている `iPadRemote.exe` を終了(黒い画面を閉じる)→ 新しい `iPadRemote.exe` で上書き → 起動。登録済みのiPadや設定は引き継がれます。
+- iPad: 何もしなくて大丈夫です。画面はPCのアプリが配るので、アプリを入れ替えて起動し、Safariを再読み込み(ホーム画面から開いている場合は一度閉じて開き直す)すると新しくなります。
+- バージョンは、iPadの接続画面と設定、PCの黒い画面と管理画面に出ます。
