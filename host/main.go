@@ -18,7 +18,7 @@ import (
 //go:embed web
 var webFS embed.FS
 
-const version = "1.3.1"
+const version = "1.3.2"
 
 var listenPort int
 

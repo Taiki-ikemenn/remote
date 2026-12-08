@@ -411,14 +411,14 @@ function tDown(e) {
       const nn = P.touchMode === 'pad' ? S.cur : toNorm(g.sx, g.sy);
       click(nn, 2);
     }, 480);
-    if (P.touchMode === 'pad' && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40) {
+    if (P.touchMode === 'pad' && now - lastTap.t < 450 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40) {
       g.padDrag = true; clearTimeout(g.timer);
       sendCtrl({ t: 'md', x: S.cur.x, y: S.cur.y, b: 0 });
     }
   } else if (n === 2) {
     if (g && g.kind === 'single') { clearTimeout(g.timer); if (g.drag || g.padDrag) sendCtrl({ t: 'mu', x: S.cur.x, y: S.cur.y, b: 0 }); }
     const [a, b] = [...ptrs.values()];
-    g = { kind: 'two', d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, ld: Math.hypot(a.x - b.x, a.y - b.y) || 1, lcx: (a.x + b.x) / 2, lcy: (a.y + b.y) / 2, mode: null, accx: 0, accy: 0 };
+    g = { kind: 'two', d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, ld: Math.hypot(a.x - b.x, a.y - b.y) || 1, lcx: (a.x + b.x) / 2, lcy: (a.y + b.y) / 2, mode: null, accx: 0, accy: 0, scx: (a.x + b.x) / 2, scy: (a.y + b.y) / 2 };
   } else if (n === 3) {
     if (g && g.kind === 'two') { /* そのまま3本指へ */ }
     const pts = [...ptrs.values()];
@@ -441,8 +441,8 @@ function tMove(e) {
     const [a, b] = [...ptrs.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y) || 1, cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
     if (!g.mode) {
-      if (Math.abs(d / g.d0 - 1) > 0.09) g.mode = 'pinch';
-      else if (Math.hypot(cx - g.lcx, cy - g.lcy) > 10) g.mode = 'scroll';
+      if (Math.abs(d / g.d0 - 1) > 0.15) g.mode = 'pinch';
+      else if (Math.hypot(cx - g.scx, cy - g.scy) > 8) g.mode = 'scroll';
     }
     if (g.mode === 'pinch') {
       const f = d / g.ld, z0 = S.zoom; S.zoom = Math.min(8, Math.max(1, S.zoom * f));
@@ -674,6 +674,7 @@ setBody.addEventListener('change', (e) => {
   } else if (t.dataset.p) {
     const k = t.dataset.p; P[k] = k === 'natural' ? t.value === '1' : (k === 'sens' ? Number(t.value) : t.value);
     savePrefs();
+    if (k === 'touchMode') syncHold();
     if (k === 'layout' && !$('#kbd').hidden) buildKeys();
   } else if (t.dataset.dpos !== undefined) {
     t.closest('.dgrid').querySelectorAll('.cx').forEach((c) => (c.hidden = t.value !== 'custom'));
@@ -723,6 +724,18 @@ setBody.addEventListener('click', (e) => {
     S.self = null; ls.set('ipr.self', null); disconnect(); renderHosts(); setMsg('登録を消しました。PCの管理画面でも削除できます。');
   }
 });
+
+/* ================= ドラッグ固定(トラックパッド用) ================= */
+let holding = false;
+function setHold(on) {
+  if (on === holding) return; holding = on;
+  sendCtrl({ t: on ? 'md' : 'mu', x: S.cur.x, y: S.cur.y, b: 0 });
+  $('#btnHold').classList.toggle('on', on);
+  toast(on ? 'ドラッグ中: 指を動かして、もう一度ボタンで離す' : 'ドラッグを離しました');
+}
+$('#btnHold').onclick = () => setHold(!holding);
+function syncHold() { $('#btnHold').hidden = P.touchMode !== 'pad'; if (P.touchMode !== 'pad') setHold(false); }
+syncHold();
 
 /* ================= 全画面 ================= */
 const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;

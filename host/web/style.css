@@ -133,3 +133,6 @@ select,.num{background:var(--card2);border:1px solid var(--line);border-radius:1
 .frow .ic{width:22px;height:22px;flex:none;color:var(--acc)}
 .upi{display:flex;justify-content:space-between;gap:8px;padding:4px 0}
 .upi.err{color:#ef5b5b}.upi.ok{color:#35c28b}
+
+.chip[hidden]{display:none}
+.chip.on{background:var(--acc)}
