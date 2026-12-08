@@ -69,6 +69,7 @@ func registerRoutes(mux *http.ServeMux, sub fs.FS) {
 	mux.HandleFunc("/api/challenge", handleChallenge)
 	mux.HandleFunc("/api/offer", postOnly(handleOffer))
 	mux.HandleFunc("/api/file/up", postOnly(handleFileUp))
+	mux.HandleFunc("/api/file/setdir", postOnly(handleFileSetDir))
 	mux.HandleFunc("/api/file/list", handleFileList)
 	mux.HandleFunc("/api/file/get", handleFileGet)
 

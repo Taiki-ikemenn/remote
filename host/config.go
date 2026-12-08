@@ -31,6 +31,7 @@ type Config struct {
 	Encoder         string                 `json:"encoder"`
 	Port            int                    `json:"port"`
 	MuteHost        bool                   `json:"muteHost"`
+	UploadDir       string                 `json:"uploadDir"`
 	DisplayDefaults map[string]DispDefault `json:"displayDefaults"`
 }
 

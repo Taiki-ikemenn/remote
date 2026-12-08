@@ -709,6 +709,7 @@ async function fileList(path) {
   try {
     const r = await api('/api/file/list?t=' + S.ftok + '&path=' + encodeURIComponent(path));
     $('#fPath').textContent = r.path ? r.path : 'PCの主なフォルダ';
+    S.fcur = r.path; $('#upDir').textContent = r.up; $('#upSet').hidden = !r.path || r.path === r.up;
     const box = $('#fList'); box.innerHTML = '';
     if (r.path) { const b = document.createElement('button'); b.className = 'frow'; b.innerHTML = '<svg class="ic"><use href="#i-folder"/></svg><span class="fn">一つ上へ</span>'; b.onclick = () => fileList(r.parent); box.appendChild(b); }
     if (!r.entries.length) box.insertAdjacentHTML('beforeend', '<div class="stat">空のフォルダです</div>');
@@ -723,6 +724,12 @@ async function fileList(path) {
     });
   } catch (e) { $('#fPath').textContent = e.message; }
 }
+async function setUpDir(p) {
+  try { const r = await api('/api/file/setdir?t=' + S.ftok + '&path=' + encodeURIComponent(p), {}); $('#upDir').textContent = r.up; $('#upSet').hidden = !S.fcur || S.fcur === r.up; toast('保存先を変えました'); }
+  catch (e) { toast(e.message, 4000); }
+}
+$('#upSet').onclick = () => setUpDir(S.fcur);
+$('#upReset').onclick = () => setUpDir('');
 $('#fileUp').onchange = (ev) => {
   const files = [...ev.target.files]; ev.target.value = '';
   files.forEach((f) => {

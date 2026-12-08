@@ -112,6 +112,8 @@
     <div class="panel-body" id="fileBody">
       <div class="sec">iPadからPCへ送る</div>
       <label class="btn primary" style="display:block;text-align:center">ファイルを選んで送る<input id="fileUp" type="file" multiple hidden></label>
+      <div class="stat">保存先: <b id="upDir">-</b></div>
+      <div class="row" style="gap:8px;margin:6px 0"><button id="upSet" class="mini p" hidden>いま開いているフォルダを保存先にする</button><button id="upReset" class="mini">初期の場所に戻す</button></div>
       <div id="upList" class="stat"></div>
       <div class="sec">PCのファイルをiPadへ</div>
       <div id="fPath" class="stat"></div>

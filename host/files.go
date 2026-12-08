@@ -28,11 +28,47 @@ func fileAuth(w http.ResponseWriter, r *http.Request) bool {
 	return true
 }
 
-func uploadDir() string {
+func defaultUploadDir() string {
 	h, _ := os.UserHomeDir()
-	d := filepath.Join(h, "Downloads", "iPadRemote")
+	return filepath.Join(h, "Downloads", "iPadRemote")
+}
+
+func uploadDir() string {
+	cfgMu.Lock()
+	d := cfg.UploadDir
+	cfgMu.Unlock()
+	if st, err := os.Stat(d); d == "" || err != nil || !st.IsDir() {
+		d = defaultUploadDir()
+	}
 	os.MkdirAll(d, 0o755)
 	return d
+}
+
+func handleFileSetDir(w http.ResponseWriter, r *http.Request) {
+	if !fileAuth(w, r) {
+		return
+	}
+	p := r.URL.Query().Get("path") // 空なら初期の場所に戻す
+	if p != "" {
+		st, err := os.Stat(p)
+		if err != nil || !st.IsDir() {
+			writeJSON(w, 400, map[string]any{"error": "フォルダが見つかりません"})
+			return
+		}
+		tf := filepath.Join(p, ".ipr-write-test")
+		if f, err := os.Create(tf); err != nil {
+			writeJSON(w, 400, map[string]any{"error": "このフォルダには書き込めません"})
+			return
+		} else {
+			f.Close()
+			os.Remove(tf)
+		}
+	}
+	cfgMu.Lock()
+	cfg.UploadDir = p
+	saveConfigLocked()
+	cfgMu.Unlock()
+	writeJSON(w, 200, map[string]any{"ok": true, "up": uploadDir()})
 }
 
 func safeName(n string) string {
@@ -67,11 +103,6 @@ func handleFileUp(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	dir := uploadDir()
-	if d := r.URL.Query().Get("dir"); d != "" {
-		if st, err := os.Stat(d); err == nil && st.IsDir() {
-			dir = d
-		}
-	}
 	p := uniquePath(dir, safeName(r.URL.Query().Get("name")))
 	f, err := os.Create(p)
 	if err != nil {
@@ -151,7 +182,7 @@ func handleFileList(w http.ResponseWriter, r *http.Request) {
 	if parent == p {
 		parent = ""
 	}
-	writeJSON(w, 200, map[string]any{"path": p, "parent": parent, "entries": es})
+	writeJSON(w, 200, map[string]any{"path": p, "parent": parent, "entries": es, "up": uploadDir()})
 }
 
 func handleFileGet(w http.ResponseWriter, r *http.Request) {
