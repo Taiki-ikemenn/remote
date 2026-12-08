@@ -135,7 +135,7 @@ var scanMap = map[string]sc{
 	"Numpad1": {0x4F, false}, "Numpad2": {0x50, false}, "Numpad3": {0x51, false}, "Numpad0": {0x52, false},
 	"NumpadDecimal": {0x53, false}, "IntlBackslash": {0x56, false}, "F11": {0x57, false}, "F12": {0x58, false},
 	"IntlRo": {0x73, false}, "IntlYen": {0x7D, false}, "Convert": {0x79, false}, "NonConvert": {0x7B, false},
-	"KanaMode": {0x70, false},
+	"KanaMode":     {0x70, false},
 	"ControlRight": {0x1D, true}, "AltRight": {0x38, true}, "NumpadEnter": {0x1C, true}, "NumpadDivide": {0x35, true},
 	"PrintScreen": {0x37, true}, "Home": {0x47, true}, "ArrowUp": {0x48, true}, "PageUp": {0x49, true},
 	"ArrowLeft": {0x4B, true}, "ArrowRight": {0x4D, true}, "End": {0x4F, true}, "ArrowDown": {0x50, true},

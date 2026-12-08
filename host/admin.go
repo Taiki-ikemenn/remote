@@ -19,7 +19,7 @@ func registerAdmin(mux *http.ServeMux) {
 		}
 		set := map[string]any{
 			"fps": cfg.FPS, "bitrateMbps": cfg.BitrateMbps, "maxHeight": cfg.MaxHeight,
-			"baseline": cfg.Baseline, "muteHost": cfg.MuteHost, "encoder": cfg.Encoder,
+			"baseline": cfg.Baseline, "muteHost": cfg.MuteHost, "encoder": cfg.Encoder, "grab": cfg.Grab,
 		}
 		cfgMu.Unlock()
 		h, _ := os.Hostname()
@@ -65,12 +65,13 @@ func registerAdmin(mux *http.ServeMux) {
 
 	mux.HandleFunc("/admin/api/settings", localOnly(postOnly(func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
-			FPS         *int  `json:"fps"`
-			BitrateMbps *int  `json:"bitrateMbps"`
-			MaxHeight   *int  `json:"maxHeight"`
-			Baseline    *bool `json:"baseline"`
-			MuteHost    *bool `json:"muteHost"`
-			ResetEnc    bool  `json:"resetEncoder"`
+			FPS         *int    `json:"fps"`
+			BitrateMbps *int    `json:"bitrateMbps"`
+			MaxHeight   *int    `json:"maxHeight"`
+			Baseline    *bool   `json:"baseline"`
+			MuteHost    *bool   `json:"muteHost"`
+			ResetEnc    bool    `json:"resetEncoder"`
+			Grab        *string `json:"grab"`
 		}
 		if readJSON(r, &in) != nil {
 			writeJSON(w, 400, map[string]string{"error": "bad request"})
@@ -91,6 +92,10 @@ func registerAdmin(mux *http.ServeMux) {
 		}
 		if in.MuteHost != nil {
 			cfg.MuteHost = *in.MuteHost
+		}
+		if in.Grab != nil && (*in.Grab == "" || *in.Grab == "gdi" || *in.Grab == "dd") {
+			cfg.Grab = *in.Grab
+			cfg.Encoder = ""
 		}
 		if in.ResetEnc {
 			cfg.Encoder = ""

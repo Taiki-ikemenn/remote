@@ -32,6 +32,7 @@ type Config struct {
 	Port            int                    `json:"port"`
 	MuteHost        bool                   `json:"muteHost"`
 	UploadDir       string                 `json:"uploadDir"`
+	Grab            string                 `json:"grab"` // "", "gdi", "dd"
 	DisplayDefaults map[string]DispDefault `json:"displayDefaults"`
 }
 

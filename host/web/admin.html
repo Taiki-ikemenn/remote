@@ -67,6 +67,7 @@ td{padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.07);font-size:14px}
     <div class="row"><label>フレームレート</label><select id="fps"><option>30</option><option>60</option><option>90</option><option>120</option></select></div>
     <div class="row"><label>ビットレート (Mbps)</label><select id="mbps"><option>10</option><option>20</option><option>40</option><option>80</option><option>120</option></select></div>
     <div class="row"><label>最大の解像度(縦)</label><select id="maxh"><option value="0">元のまま</option><option>1440</option><option>1080</option><option>720</option></select></div>
+    <div class="row"><label>画面の取り込み方式</label><select id="grab"><option value="">自動</option><option value="gdi">標準(GDI・黒いときはこれ)</option><option value="dd">高速(DXGI)</option></select></div>
     <div class="row"><label>互換モード(Baseline)</label><input type="checkbox" id="baseline"></div>
     <div class="row"><label>つなぐ間はPCのスピーカーを消音</label><input type="checkbox" id="mutehost"></div>
     <div class="row"><button class="p" id="save">保存して反映</button><button id="resetenc">エンコーダーを選び直す</button><span class="msg" id="msg"></span></div>
@@ -99,12 +100,12 @@ async function load() {
   if (first) {
     first = false;
     $('#fps').value = s.settings.fps; $('#mbps').value = s.settings.bitrateMbps; $('#maxh').value = s.settings.maxHeight;
-    $('#baseline').checked = s.settings.baseline; $('#mutehost').checked = s.settings.muteHost; $('#auto').checked = s.autostart;
+    $('#baseline').checked = s.settings.baseline; $('#grab').value = s.settings.grab || ''; $('#mutehost').checked = s.settings.muteHost; $('#auto').checked = s.autostart;
   }
 }
 $('#newpin').onclick = async () => { const r = await post('/admin/api/newpin'); $('#pin').textContent = r.pin; };
 $('#devs').onclick = async (e) => { const b = e.target.closest('button[data-id]'); if (!b) return; if (!confirm('このiPadの登録を削除しますか？')) return; await post('/admin/api/revoke', {id: b.dataset.id}); load(); };
-$('#save').onclick = async () => { try { await post('/admin/api/settings', {fps:+$('#fps').value, bitrateMbps:+$('#mbps').value, maxHeight:+$('#maxh').value, baseline:$('#baseline').checked, muteHost:$('#mutehost').checked}); say('保存しました'); } catch(e) { say(e.message, true); } };
+$('#save').onclick = async () => { try { await post('/admin/api/settings', {fps:+$('#fps').value, bitrateMbps:+$('#mbps').value, maxHeight:+$('#maxh').value, baseline:$('#baseline').checked, grab:$('#grab').value, muteHost:$('#mutehost').checked}); say('保存しました'); } catch(e) { say(e.message, true); } };
 $('#resetenc').onclick = async () => { await post('/admin/api/settings', {resetEncoder:true}); say('次の接続で選び直します'); };
 $('#auto').onchange = async (e) => { try { await post('/admin/api/autostart', {on:e.target.checked}); say(e.target.checked ? '自動起動をオンにしました' : '自動起動をオフにしました'); } catch(x) { say(x.message, true); e.target.checked = !e.target.checked; } };
 $('#clam').onclick = async () => { try { await post('/admin/api/power', {mode:'clamshell'}); say('フタを閉じても止まらない設定にしました'); } catch(e) { say(e.message, true); } };

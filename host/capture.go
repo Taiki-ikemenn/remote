@@ -83,8 +83,13 @@ func (c *Capture) run() {
 	grabbers := []bool{false} // false = ddagrab (Windows) / テスト映像 (その他)
 	if runtime.GOOS == "windows" {
 		grabbers = []bool{false, true} // true = gdigrab
-		if c.opts.Disp.Index < 0 {
+		cfgMu.Lock()
+		g := cfg.Grab
+		cfgMu.Unlock()
+		if c.opts.Disp.Index < 0 || g == "gdi" {
 			grabbers = []bool{true}
+		} else if g == "dd" {
+			grabbers = []bool{false}
 		}
 	}
 	for _, gdi := range grabbers {

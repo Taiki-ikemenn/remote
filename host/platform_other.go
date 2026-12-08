@@ -57,11 +57,11 @@ func detachDisplay(id string) error {
 	return nil
 }
 
-func inputMove(d Display, fx, fy float64)  { log.Printf("[test] move %.3f %.3f on %s", fx, fy, d.ID) }
-func inputButton(down bool, btn int)       { log.Printf("[test] button %d down=%v", btn, down) }
-func inputWheel(dx, dy float64)            { log.Printf("[test] wheel %.2f %.2f", dx, dy) }
-func inputKey(code string, down bool)      { log.Printf("[test] key %s down=%v", code, down) }
-func inputText(text string)                { log.Printf("[test] text %q", text) }
+func inputMove(d Display, fx, fy float64) { log.Printf("[test] move %.3f %.3f on %s", fx, fy, d.ID) }
+func inputButton(down bool, btn int)      { log.Printf("[test] button %d down=%v", btn, down) }
+func inputWheel(dx, dy float64)           { log.Printf("[test] wheel %.2f %.2f", dx, dy) }
+func inputKey(code string, down bool)     { log.Printf("[test] key %s down=%v", code, down) }
+func inputText(text string)               { log.Printf("[test] text %q", text) }
 
 func startAudioCapture(cb func(rate, ch int, pcm []int16)) (func(), error) {
 	stop := make(chan struct{})
