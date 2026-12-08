@@ -326,6 +326,7 @@ func (s *Session) rtpSink() func(*rtp.Packet) {
 
 func (s *Session) statsLoop() {
 	var lastB, lastF int64
+	tick := 0
 	t := time.NewTicker(time.Second)
 	defer t.Stop()
 	for range t.C {
@@ -343,6 +344,10 @@ func (s *Session) statsLoop() {
 		b, f := s.bytes, s.frames
 		s.rtpMu.Unlock()
 		s.sendJSON(map[string]any{"t": "stats", "kbps": (b - lastB) * 8 / 1000, "fps": f - lastF, "enc": enc})
+		tick++
+		if tick%5 == 0 {
+			log.Printf("映像の状態: %d fps / %d kbps / %s", f-lastF, (b-lastB)*8/1000, enc)
+		}
 		lastB, lastF = b, f
 	}
 }

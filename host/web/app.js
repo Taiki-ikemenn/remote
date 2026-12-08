@@ -238,7 +238,7 @@ document.addEventListener('visibilitychange', () => {
 function onCtrl(m) {
   switch (m.t) {
     case 'state': S.state = m; updateSeg(); if (!$('#settings').hidden) renderSettings(true); break;
-    case 'stats': S.stats = m; diag(); if (!$('#settings').hidden) updateStats(); break;
+    case 'stats': S.stats = m; $('#statTxt').textContent = (m.fps != null ? m.fps : '-') + 'fps ' + (m.kbps != null ? (m.kbps / 1000).toFixed(1) : '-') + 'Mbps'; diag(); if (!$('#settings').hidden) updateStats(); break;
     case 'ftok': S.ftok = m.tok; break;
     case 'pong': S.rtt = Math.round(performance.now() - m.ts); break;
     case 'err': toast(m.msg, 4500); break;
