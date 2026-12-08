@@ -395,7 +395,9 @@ func (s *Session) startAudio() {
 	mute := cfg.MuteHost
 	cfgMu.Unlock()
 	if mute {
-		setHostMute(true)
+		if m := setHostMute(true); m != "" {
+			s.sendJSON(map[string]any{"t": "err", "msg": m})
+		}
 	}
 	stop, err := startAudioCapture(func(rate, ch int, pcm []int16) {
 		if dc == nil || dc.ReadyState() != webrtc.DataChannelStateOpen || dc.BufferedAmount() > 512*1024 {
@@ -505,11 +507,23 @@ func (s *Session) handleCtrl(data []byte) {
 		saveConfigLocked()
 		cfgMu.Unlock()
 		if s.audioActive() {
-			if m.On {
-				setHostMute(true)
-			} else {
-				restoreHostMute()
-			}
+			go func() {
+				s.mu.Lock()
+				stop := s.stopAud
+				s.stopAud = nil
+				s.mu.Unlock()
+				if stop != nil {
+					stop()
+				}
+				if m.On {
+					if msg := setHostMute(true); msg != "" {
+						s.sendJSON(map[string]any{"t": "err", "msg": msg})
+					}
+				} else {
+					restoreHostMute()
+				}
+				s.startAudio()
+			}()
 		}
 		s.sendState()
 	case "disp":

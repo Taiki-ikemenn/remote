@@ -19,7 +19,8 @@ func platformShutdown()           {}
 func hideWindow(cmd *exec.Cmd)    {}
 func openBrowser(url string)      {}
 func keepAwake(on bool)           {}
-func setHostMute(on bool)         { log.Println("[test] host mute", on) }
+func setHostMute(on bool) string  { log.Println("[test] host mute", on); return "" }
+func recoverAudioRoute()          {}
 func restoreHostMute()            {}
 
 func askApprove(name string) bool {

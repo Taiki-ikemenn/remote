@@ -4,18 +4,16 @@ package main
 
 import (
 	"fmt"
+	"log"
 	"runtime"
+	"strings"
 	"sync"
+	"syscall"
 	"time"
 	"unsafe"
 
 	"github.com/go-ole/go-ole"
 	"github.com/moutend/go-wca/pkg/wca"
-)
-
-var (
-	muteMu    sync.Mutex
-	savedMute *bool
 )
 
 func comInit() func() {
@@ -40,62 +38,184 @@ func defaultRender() (*wca.IMMDeviceEnumerator, *wca.IMMDevice, error) {
 	return mmde, dev, nil
 }
 
-// PC本体のスピーカーをミュートにする(元の状態は覚えておく)
-func setHostMute(on bool) {
+// ---- 音声の出力先の切り替え ----------------------------------------------
+// WASAPIのループバックは「音量・ミュートのあと」の音を取るため、PCのミュートや音量0では
+// iPadにも音が届かない。そこで、仮想オーディオデバイス(VB-CABLEなど)がある場合は、接続中だけ
+// Windowsの既定の再生デバイスをそれに切り替え、その音を取り込む。PCのスピーカーは鳴らない。
+
+var (
+	routeMu    sync.Mutex
+	savedAudio string // 切り替える前の既定デバイスID(空なら切り替えていない)
+)
+
+var (
+	clsidPolicyConfig = ole.NewGUID("{870af99c-171d-4f9e-af0d-e63df40c2bc9}")
+	iidPolicyConfig   = ole.NewGUID("{f8679f50-850a-41cf-9c72-430f290290c8}")
+)
+
+func setDefaultDevice(id string) error {
+	unk, err := ole.CreateInstance(clsidPolicyConfig, iidPolicyConfig)
+	if err != nil {
+		return err
+	}
+	defer unk.Release()
+	vtbl := *(**[24]uintptr)(unsafe.Pointer(unk))
+	p, err := syscall.UTF16PtrFromString(id)
+	if err != nil {
+		return err
+	}
+	var last error
+	for role := 0; role < 3; role++ { // 0=通常 1=マルチメディア 2=通信
+		hr, _, _ := syscall.SyscallN(vtbl[13], uintptr(unsafe.Pointer(unk)), uintptr(unsafe.Pointer(p)), uintptr(role))
+		if hr != 0 {
+			last = ole.NewError(hr)
+		}
+	}
+	return last
+}
+
+type audioDev struct{ id, name string }
+
+func renderDevices(mmde *wca.IMMDeviceEnumerator) []audioDev {
+	var dc *wca.IMMDeviceCollection
+	if err := mmde.EnumAudioEndpoints(wca.ERender, wca.DEVICE_STATE_ACTIVE, &dc); err != nil {
+		return nil
+	}
+	defer dc.Release()
+	var n uint32
+	_ = dc.GetCount(&n)
+	var out []audioDev
+	for i := uint32(0); i < n; i++ {
+		var d *wca.IMMDevice
+		if dc.Item(i, &d) != nil {
+			continue
+		}
+		var id string
+		_ = d.GetId(&id)
+		name := ""
+		var ps *wca.IPropertyStore
+		if d.OpenPropertyStore(wca.STGM_READ, &ps) == nil {
+			var pv wca.PROPVARIANT
+			if ps.GetValue(&wca.PKEY_Device_FriendlyName, &pv) == nil {
+				name = pv.String()
+			}
+			ps.Release()
+		}
+		d.Release()
+		out = append(out, audioDev{id, name})
+	}
+	return out
+}
+
+func isVirtualCable(name string) bool {
+	l := strings.ToLower(name)
+	for _, k := range []string{"cable input", "vb-audio", "virtual cable", "virtual audio", "virtual-audio", "voicemeeter input"} {
+		if strings.Contains(l, k) {
+			return true
+		}
+	}
+	return false
+}
+
+func currentDefaultID() string {
+	mmde, dev, err := defaultRender()
+	if err != nil {
+		return ""
+	}
+	defer mmde.Release()
+	defer dev.Release()
+	var id string
+	_ = dev.GetId(&id)
+	return id
+}
+
+// PC本体のスピーカーを鳴らさずに音を取るため、仮想デバイスへ切り替える。
+// 戻り値: 空なら成功、それ以外はiPadに見せる説明。
+func setHostMute(on bool) string {
+	var msg string
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
 		defer comInit()()
 		mmde, dev, err := defaultRender()
 		if err != nil {
+			msg = "再生デバイスが見つかりません"
 			return
 		}
+		dev.Release()
 		defer mmde.Release()
-		defer dev.Release()
-		var aev *wca.IAudioEndpointVolume
-		if err := dev.Activate(wca.IID_IAudioEndpointVolume, wca.CLSCTX_ALL, nil, &aev); err != nil {
-			return
-		}
-		defer aev.Release()
-		muteMu.Lock()
-		defer muteMu.Unlock()
-		if savedMute == nil {
-			var cur bool
-			if aev.GetMute(&cur) == nil {
-				savedMute = &cur
+		cur := currentDefaultID()
+		var virt *audioDev
+		for _, d := range renderDevices(mmde) {
+			if isVirtualCable(d.name) {
+				dd := d
+				virt = &dd
+				break
 			}
 		}
-		_ = aev.SetMute(on, nil)
+		if virt == nil {
+			msg = "仮想オーディオデバイス(VB-CABLEなど)が入っていないため、PCの音は消せません"
+			return
+		}
+		if cur == virt.id {
+			return
+		}
+		routeMu.Lock()
+		defer routeMu.Unlock()
+		if savedAudio == "" {
+			savedAudio = cur
+			cfgMu.Lock()
+			cfg.SavedAudio = cur
+			saveConfigLocked()
+			cfgMu.Unlock()
+		}
+		if err := setDefaultDevice(virt.id); err != nil {
+			msg = "音の出力先を切り替えられませんでした: " + err.Error()
+			return
+		}
+		log.Println("音の出力先を仮想デバイスに切り替えました:", virt.name)
 	}()
 	<-done
+	return msg
 }
 
 func restoreHostMute() {
-	muteMu.Lock()
-	prev := savedMute
-	savedMute = nil
-	muteMu.Unlock()
-	if prev == nil {
+	routeMu.Lock()
+	prev := savedAudio
+	savedAudio = ""
+	routeMu.Unlock()
+	if prev == "" {
 		return
 	}
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
 		defer comInit()()
-		mmde, dev, err := defaultRender()
-		if err != nil {
+		if err := setDefaultDevice(prev); err != nil {
+			log.Println("音の出力先を元に戻せませんでした:", err)
 			return
 		}
-		defer mmde.Release()
-		defer dev.Release()
-		var aev *wca.IAudioEndpointVolume
-		if err := dev.Activate(wca.IID_IAudioEndpointVolume, wca.CLSCTX_ALL, nil, &aev); err != nil {
-			return
-		}
-		defer aev.Release()
-		_ = aev.SetMute(*prev, nil)
+		log.Println("音の出力先を元に戻しました")
+		cfgMu.Lock()
+		cfg.SavedAudio = ""
+		saveConfigLocked()
+		cfgMu.Unlock()
 	}()
 	<-done
+}
+
+// 前回、アプリが異常終了して仮想デバイスのままになっていたら、起動時に元へ戻す
+func recoverAudioRoute() {
+	cfgMu.Lock()
+	prev := cfg.SavedAudio
+	cfgMu.Unlock()
+	if prev == "" {
+		return
+	}
+	routeMu.Lock()
+	savedAudio = prev
+	routeMu.Unlock()
+	restoreHostMute()
 }
 
 // 既定の再生デバイスの音をそのまま取り込む(WASAPI ループバック)

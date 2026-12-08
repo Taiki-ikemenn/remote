@@ -34,6 +34,7 @@ type Config struct {
 	UploadDir       string                 `json:"uploadDir"`
 	Grab            string                 `json:"grab"` // "", "gdi", "dd"
 	Migrated        int                    `json:"migrated"`
+	SavedAudio      string                 `json:"savedAudio"`
 	DisplayDefaults map[string]DispDefault `json:"displayDefaults"`
 }
 

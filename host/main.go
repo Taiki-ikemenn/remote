@@ -18,7 +18,7 @@ import (
 //go:embed web
 var webFS embed.FS
 
-const version = "1.3.3"
+const version = "1.4.0"
 
 var listenPort int
 
@@ -32,6 +32,7 @@ func main() {
 	log.SetOutput(io.MultiWriter(os.Stderr, logRing))
 	platformInit(*minimized)
 	loadConfig()
+	go recoverAudioRoute()
 	if *port != 0 {
 		cfg.Port = *port
 	}

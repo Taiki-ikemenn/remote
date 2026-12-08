@@ -623,7 +623,7 @@ function renderSettings(keepScroll) {
   <div class="line"><span>Cmdキーを Ctrl にする</span>${tog('cmdCtrl', P.cmdCtrl)}</div>
   <div class="line"><span>キーボードの表示</span><select data-p="layout">${opts([['jis', '日本語(JIS)'], ['us', '英語(US)']], P.layout)}</select></div>`;
   html += `<div class="sec">音声</div>
-  <div class="line"><span>PC本体のスピーカーを消音<small>つないでいる間だけ。切るとPCに戻ります</small></span>${tog('muteHost', st.muteHost)}</div>
+  <div class="line"><span>PCのスピーカーを鳴らさない<small>仮想オーディオデバイス(VB-CABLE)が必要。つないでいる間だけ切り替え、切断で元に戻ります</small></span>${tog('muteHost', st.muteHost)}</div>
   <div class="line"><span>iPadの音量</span><input type="range" min="0" max="1" step="0.05" value="${P.vol}" data-vol></div>
   <div class="line"><span>iPadで音を出す</span>${tog('ipadSound', !P.ipadMute)}</div>`;
   html += `<div class="sec">ディスプレイ</div>`;
