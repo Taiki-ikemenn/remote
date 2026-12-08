@@ -58,6 +58,11 @@ td{padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.07);font-size:14px}
   </section>
 
   <section>
+    <h2>ログ(映像が出ないとき、ここの内容を見せてください)</h2>
+    <pre id="log" style="max-height:260px;overflow:auto;font-size:12px;white-space:pre-wrap;background:#0b1016;padding:10px;border-radius:10px"></pre>
+  </section>
+
+  <section>
     <h2>画質・音声</h2>
     <div class="row"><label>フレームレート</label><select id="fps"><option>30</option><option>60</option><option>90</option><option>120</option></select></div>
     <div class="row"><label>ビットレート (Mbps)</label><select id="mbps"><option>10</option><option>20</option><option>40</option><option>80</option><option>120</option></select></div>
@@ -104,7 +109,8 @@ $('#resetenc').onclick = async () => { await post('/admin/api/settings', {resetE
 $('#auto').onchange = async (e) => { try { await post('/admin/api/autostart', {on:e.target.checked}); say(e.target.checked ? '自動起動をオンにしました' : '自動起動をオフにしました'); } catch(x) { say(x.message, true); e.target.checked = !e.target.checked; } };
 $('#clam').onclick = async () => { try { await post('/admin/api/power', {mode:'clamshell'}); say('フタを閉じても止まらない設定にしました'); } catch(e) { say(e.message, true); } };
 $('#clamoff').onclick = async () => { try { await post('/admin/api/power', {mode:'restore'}); say('元に戻しました'); } catch(e) { say(e.message, true); } };
-load(); setInterval(load, 3000);
+async function loadLog(){try{const t=await (await fetch('/admin/api/log')).text();const e=$('#log');const bottom=e.scrollTop+e.clientHeight>=e.scrollHeight-20;e.textContent=t;if(bottom)e.scrollTop=e.scrollHeight}catch{}}
+load(); loadLog(); setInterval(load, 3000); setInterval(loadLog, 3000);
 </script>
 </body>
 </html>

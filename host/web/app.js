@@ -237,7 +237,7 @@ document.addEventListener('visibilitychange', () => {
 function onCtrl(m) {
   switch (m.t) {
     case 'state': S.state = m; updateSeg(); if (!$('#settings').hidden) renderSettings(true); break;
-    case 'stats': S.stats = m; if (!$('#settings').hidden) updateStats(); break;
+    case 'stats': S.stats = m; diag(); if (!$('#settings').hidden) updateStats(); break;
     case 'ftok': S.ftok = m.tok; break;
     case 'pong': S.rtt = Math.round(performance.now() - m.ts); break;
     case 'err': toast(m.msg, 4500); break;
@@ -245,6 +245,21 @@ function onCtrl(m) {
   }
 }
 setInterval(() => { if (S.ctrl && S.ctrl.readyState === 'open') sendCtrl({ t: 'ping', ts: performance.now() }); }, 2000);
+
+/* ---- 映像が出ないときの自己診断 ---- */
+let noVid = 0, noData = 0, triedFix = false;
+function diag() {
+  if ($('#stage').hidden) return;
+  const k = (S.stats && S.stats.kbps) || 0, ok = v.videoWidth > 0 && !v.paused;
+  if (ok) { noVid = noData = 0; return; }
+  if (k < 5) noData++; else { noData = 0; noVid++; }
+  if (noData === 6) toast('PCから映像が届いていません。PCの管理画面(127.0.0.1:8765/admin)のログを見てください', 8000);
+  if (noVid === 5) {
+    v.play().catch(() => { });
+    if (!triedFix) { triedFix = true; sendCtrl({ t: 'q', baseline: true, maxh: 1080 }); toast('映像を表示できないため、互換モードと1080pで試しています', 6000); }
+  }
+}
+v.addEventListener('playing', () => { noVid = noData = 0; });
 
 /* ---- ディスプレイ切替 ---- */
 function mainExt() {

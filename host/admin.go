@@ -7,6 +7,10 @@ import (
 )
 
 func registerAdmin(mux *http.ServeMux) {
+	mux.HandleFunc("/admin/api/log", localOnly(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.Write([]byte(logRing.Text()))
+	}))
 	mux.HandleFunc("/admin/api/status", localOnly(func(w http.ResponseWriter, r *http.Request) {
 		cfgMu.Lock()
 		devs := make([]map[string]any, 0, len(cfg.Devices))

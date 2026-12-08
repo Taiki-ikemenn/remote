@@ -8,6 +8,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"io"
 	"os"
 	"os/signal"
 	"strings"
@@ -28,6 +29,7 @@ func main() {
 	flag.Parse()
 
 	log.SetFlags(log.Ltime)
+	log.SetOutput(io.MultiWriter(os.Stderr, logRing))
 	platformInit(*minimized)
 	loadConfig()
 	if *port != 0 {
