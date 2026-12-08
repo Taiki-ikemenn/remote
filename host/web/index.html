@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="iPad Remote">
+<meta name="theme-color" content="#0e1319">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>iPad Remote</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-laptop" viewBox="0 0 24 24"><path d="M4 6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v9H4zM2 18h20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-desktop" viewBox="0 0 24 24"><path d="M3 5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM8 20h8M12 16v4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-kbd" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4zM16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3 9a14 14 0 0 1 18 0M6 12.5a9.5 9.5 0 0 1 12 0M9 16a5 5 0 0 1 6 0M12 19.2h.01" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<!-- ================= 接続画面 ================= -->
+<main id="connect" class="screen">
+  <header class="c-head">
+    <h1>接続するPC</h1>
+    <div class="net"><svg class="ic"><use href="#i-wifi"/></svg><span id="netLabel">同じWi-Fi内</span></div>
+  </header>
+  <div id="hostList" class="grid"></div>
+  <p id="connMsg" class="msg" role="status"></p>
+  <p class="foot">PCで「iPad Remote」を起動し、同じWi-Fiにつないでください。初回だけPCに出る4桁の数字(PIN)が要ります。</p>
+</main>
+
+<!-- PIN入力シート -->
+<div id="pinSheet" class="sheet" hidden>
+  <div class="sheet-card">
+    <h2>初回のペアリング</h2>
+    <p class="sub">PCの管理画面(またはコンソール)に出ている4桁の数字を入れてください。入れたあと、PC側で「許可」を押すと登録されます。</p>
+    <div id="pinBoxes" class="pinboxes"><span></span><span></span><span></span><span></span></div>
+    <p id="pinMsg" class="msg" role="status"></p>
+    <div id="keypad" class="keypad"></div>
+    <button id="pinCancel" class="btn ghost">キャンセル</button>
+  </div>
+</div>
+
+<!-- 他のPCを追加 -->
+<div id="addSheet" class="sheet" hidden>
+  <div class="sheet-card">
+    <h2>PCを追加</h2>
+    <p class="sub">追加したいPCのアドレスを入れてください。(PCの管理画面に出ています)</p>
+    <input id="addUrl" class="field" type="url" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="http://192.168.1.20:8765/">
+    <input id="addName" class="field" type="text" placeholder="名前 (例: 書斎PC)">
+    <div class="row">
+      <button id="addCancel" class="btn ghost">キャンセル</button>
+      <button id="addOk" class="btn primary">追加</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 操作画面 ================= -->
+<main id="stage" class="screen" hidden>
+  <div id="view">
+    <video id="v" playsinline muted autoplay disablepictureinpicture></video>
+  </div>
+  <div id="touch"></div>
+
+  <div id="topbar" class="topbar">
+    <button id="btnClose" class="rbtn" aria-label="切断"><svg class="ic"><use href="#i-x"/></svg></button>
+    <div class="seg" id="seg">
+      <button id="segMain" class="on">メイン</button>
+      <button id="segExt">拡張</button>
+    </div>
+    <div class="grow"></div>
+    <button id="chipAudio" class="chip"><svg class="ic"><use href="#i-vol"/></svg><span id="audLabel">音声: 待機中</span><i id="audBars" class="bars"><b></b><b></b><b></b><b></b></i></button>
+    <button id="btnFit" class="rbtn" aria-label="表示を元の大きさに"><svg class="ic"><use href="#i-fit"/></svg></button>
+    <button id="btnKbd" class="rbtn" aria-label="キーボード"><svg class="ic"><use href="#i-kbd"/></svg></button>
+    <button id="btnSet" class="rbtn" aria-label="設定"><svg class="ic"><use href="#i-gear"/></svg></button>
+  </div>
+  <button id="tabShow" class="tabshow" aria-label="メニューを出す"></button>
+
+  <div id="overlay" class="overlay" hidden><div><div class="spin"></div><p id="ovMsg">接続中…</p></div></div>
+  <div id="toast" class="toast" hidden></div>
+
+  <!-- キーボード -->
+  <section id="kbd" class="kbd" hidden>
+    <div class="kbd-top">
+      <div class="scuts" id="scuts"></div>
+      <button id="kbdText" class="kbtn small">文字入力</button>
+      <button id="kbdHide" class="kbtn small" aria-label="閉じる">閉じる</button>
+    </div>
+    <div id="textBar" class="textbar" hidden>
+      <input id="textIn" class="field" type="text" autocapitalize="off" autocorrect="off" placeholder="日本語などをここに入力して「送る」">
+      <button id="textSend" class="btn primary">送る</button>
+    </div>
+    <div id="keys" class="keys"></div>
+  </section>
+
+  <!-- 設定 -->
+  <aside id="settings" class="panel" hidden>
+    <div class="panel-head"><h2>設定</h2><button id="setClose" class="rbtn" aria-label="閉じる"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="panel-body" id="setBody"></div>
+  </aside>
+</main>
+
+<script src="crypto.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>iPad Remote 管理</title>
+<style>
+:root{--bg:#0e1319;--card:#161d26;--line:#2a3644;--text:#e8eef5;--sub:#93a3b5;--acc:#3b8cf0;--ok:#35c28b;--bad:#ef5b5b;font-family:"Segoe UI","Yu Gothic UI",Meiryo,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);line-height:1.7}
+main{max-width:860px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:24px;margin:0 0 4px}
+.sub{color:var(--sub);font-size:14px}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:16px 0}
+h2{font-size:16px;margin:0 0 10px}
+.pin{font-size:56px;font-weight:700;letter-spacing:.3em;margin:6px 0}
+.urls a,.urls span{display:block;font-family:Consolas,monospace;font-size:15px;color:#9cc7ff;text-decoration:none;word-break:break-all}
+button,select{font:inherit;color:var(--text);background:#222c38;border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff}
+button.d{border-color:var(--bad);color:var(--bad);background:transparent}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.row label{min-width:190px}
+table{width:100%;border-collapse:collapse}
+td{padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.07);font-size:14px}
+.tag{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;background:rgba(147,163,181,.18)}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.msg{min-height:22px;font-size:14px;color:var(--ok)}
+</style>
+</head>
+<body>
+<main>
+  <h1>iPad Remote 管理</h1>
+  <div class="sub" id="ver"></div>
+
+  <section>
+    <h2>① iPadで開くアドレス</h2>
+    <div class="urls" id="urls"></div>
+    <p class="sub">iPadのSafariでこのどれかを開き、共有ボタン →「ホーム画面に追加」で、アプリのように使えます。<br>初回だけWindowsが「ファイアウォールで許可しますか？」と聞くので、「プライベートネットワーク」を許可してください。</p>
+  </section>
+
+  <section>
+    <h2>② 初回登録の PIN</h2>
+    <div class="pin" id="pin">----</div>
+    <div class="row"><button id="newpin">新しいPINにする</button><span class="sub">iPadで4桁を入れると、このPCに「許可しますか？」が出ます。PINは10分または登録後に変わります。</span></div>
+  </section>
+
+  <section>
+    <h2>登録済みのiPad</h2>
+    <table id="devs"></table>
+    <p class="sub" id="nodev"></p>
+  </section>
+
+  <section>
+    <h2>状態</h2>
+    <div class="row"><label>映像エンコーダー(ffmpeg)</label><span id="ff"></span></div>
+    <div class="row"><label>iPadとの接続</label><span id="act"></span></div>
+    <div class="row"><label>ディスプレイ</label><span id="disp" class="sub"></span></div>
+  </section>
+
+  <section>
+    <h2>画質・音声</h2>
+    <div class="row"><label>フレームレート</label><select id="fps"><option>30</option><option>60</option><option>90</option><option>120</option></select></div>
+    <div class="row"><label>ビットレート (Mbps)</label><select id="mbps"><option>10</option><option>20</option><option>40</option><option>80</option><option>120</option></select></div>
+    <div class="row"><label>最大の解像度(縦)</label><select id="maxh"><option value="0">元のまま</option><option>1440</option><option>1080</option><option>720</option></select></div>
+    <div class="row"><label>互換モード(Baseline)</label><input type="checkbox" id="baseline"></div>
+    <div class="row"><label>つなぐ間はPCのスピーカーを消音</label><input type="checkbox" id="mutehost"></div>
+    <div class="row"><button class="p" id="save">保存して反映</button><button id="resetenc">エンコーダーを選び直す</button><span class="msg" id="msg"></span></div>
+  </section>
+
+  <section>
+    <h2>PCの設定</h2>
+    <div class="row"><label>Windows起動時に自動で始める</label><input type="checkbox" id="auto"></div>
+    <div class="row"><label>ノートPC: フタを閉じても止めない</label><button class="p" id="clam">設定する</button><button id="clamoff">元に戻す</button></div>
+    <p class="sub">フタを閉じたまま使うときは、画面が消えても映像が止まらないよう「仮想ディスプレイ」を1つ追加しておくのがおすすめです。</p>
+  </section>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function post(p, b) { const r = await fetch(p, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(b||{})}); const j = await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.error||r.status); return j; }
+function say(t, bad) { const m = $('#msg'); m.textContent = t; m.style.color = bad ? 'var(--bad)' : 'var(--ok)'; setTimeout(()=>m.textContent='', 4000); }
+let first = true;
+async function load() {
+  const s = await (await fetch('/admin/api/status')).json();
+  $('#ver').textContent = s.host + ' / v' + s.version;
+  $('#urls').innerHTML = s.urls.map(u => `<a href="${esc(u)}" target="_blank">${esc(u)}</a>`).join('') || '<span>(ネットワークに接続されていません)</span>';
+  $('#pin').textContent = s.pin;
+  $('#devs').innerHTML = s.devices.map(d => `<tr><td>${esc(d.name)}</td><td class="sub">${new Date(d.created*1000).toLocaleString()}</td><td style="text-align:right"><button class="d" data-id="${esc(d.id)}">削除</button></td></tr>`).join('');
+  $('#nodev').textContent = s.devices.length ? '' : 'まだ登録されたiPadはありません。';
+  const ok = s.ffmpeg === '準備OK';
+  $('#ff').innerHTML = `<span class="${ok?'ok':'bad'}">${esc(s.ffmpeg)}</span>${ok?'':' (初回のみ、自動でダウンロードします)'}`;
+  $('#act').innerHTML = s.active ? '<span class="ok">接続中</span>' : '待機中';
+  $('#disp').textContent = s.displays.map(d => `${d.id.replace(/^\\\\\.\\/,'')} ${d.attached?d.w+'×'+d.h:'未接続'}${d.primary?'(メイン)':''}${d.virtual?'(仮想)':''}`).join(' / ');
+  if (first) {
+    first = false;
+    $('#fps').value = s.settings.fps; $('#mbps').value = s.settings.bitrateMbps; $('#maxh').value = s.settings.maxHeight;
+    $('#baseline').checked = s.settings.baseline; $('#mutehost').checked = s.settings.muteHost; $('#auto').checked = s.autostart;
+  }
+}
+$('#newpin').onclick = async () => { const r = await post('/admin/api/newpin'); $('#pin').textContent = r.pin; };
+$('#devs').onclick = async (e) => { const b = e.target.closest('button[data-id]'); if (!b) return; if (!confirm('このiPadの登録を削除しますか？')) return; await post('/admin/api/revoke', {id: b.dataset.id}); load(); };
+$('#save').onclick = async () => { try { await post('/admin/api/settings', {fps:+$('#fps').value, bitrateMbps:+$('#mbps').value, maxHeight:+$('#maxh').value, baseline:$('#baseline').checked, muteHost:$('#mutehost').checked}); say('保存しました'); } catch(e) { say(e.message, true); } };
+$('#resetenc').onclick = async () => { await post('/admin/api/settings', {resetEncoder:true}); say('次の接続で選び直します'); };
+$('#auto').onchange = async (e) => { try { await post('/admin/api/autostart', {on:e.target.checked}); say(e.target.checked ? '自動起動をオンにしました' : '自動起動をオフにしました'); } catch(x) { say(x.message, true); e.target.checked = !e.target.checked; } };
+$('#clam').onclick = async () => { try { await post('/admin/api/power', {mode:'clamshell'}); say('フタを閉じても止まらない設定にしました'); } catch(e) { say(e.message, true); } };
+$('#clamoff').onclick = async () => { try { await post('/admin/api/power', {mode:'restore'}); say('元に戻しました'); } catch(e) { say(e.message, true); } };
+load(); setInterval(load, 3000);
+</script>
+</body>
+</html>
