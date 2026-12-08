@@ -433,6 +433,7 @@ type ctrlMsg struct {
 	DY       float64 `json:"dy"`
 	Code     string  `json:"code"`
 	Text     string  `json:"text"`
+	Paste    bool    `json:"paste"`
 	W        int     `json:"w"`
 	H        int     `json:"h"`
 	PX       int     `json:"px"`
@@ -474,6 +475,19 @@ func (s *Session) handleCtrl(data []byte) {
 		inputKey(m.Code, false)
 	case "txt":
 		inputText(m.Text)
+	case "clip":
+		if err := setClipboard(m.Text); err != nil {
+			s.sendJSON(map[string]any{"t": "err", "msg": err.Error()})
+			break
+		}
+		if m.Paste {
+			time.Sleep(60 * time.Millisecond)
+			inputKey("ControlLeft", true)
+			inputKey("KeyV", true)
+			inputKey("KeyV", false)
+			inputKey("ControlLeft", false)
+		}
+		s.sendJSON(map[string]any{"t": "ok", "msg": "PCに貼り付けました"})
 	case "ping":
 		s.sendJSON(map[string]any{"t": "pong", "ts": m.Ts})
 	case "sel":

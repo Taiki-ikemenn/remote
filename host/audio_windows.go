@@ -117,6 +117,11 @@ func isVirtualCable(name string) bool {
 	return false
 }
 
+// Steamの「Steam Streaming Speakers」も、スピーカーのない仮想の出力先として使える
+func isSteamSpeaker(name string) bool {
+	return strings.Contains(strings.ToLower(name), "steam streaming speakers")
+}
+
 func currentDefaultID() string {
 	mmde, dev, err := defaultRender()
 	if err != nil {
@@ -146,15 +151,17 @@ func setHostMute(on bool) string {
 		defer mmde.Release()
 		cur := currentDefaultID()
 		var virt *audioDev
-		for _, d := range renderDevices(mmde) {
-			if isVirtualCable(d.name) {
-				dd := d
-				virt = &dd
-				break
+		devs := renderDevices(mmde)
+		for _, pass := range []func(string) bool{isVirtualCable, isSteamSpeaker} {
+			for _, d := range devs {
+				if virt == nil && pass(d.name) {
+					dd := d
+					virt = &dd
+				}
 			}
 		}
 		if virt == nil {
-			msg = "仮想オーディオデバイス(VB-CABLEなど)が入っていないため、PCの音は消せません"
+			msg = "仮想オーディオデバイス(VB-CABLEまたはSteam Streaming Speakers)が見つからないため、PCの音は消せません"
 			return
 		}
 		if cur == virt.id {

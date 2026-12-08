@@ -91,3 +91,5 @@ func startAudioCapture(cb func(rate, ch int, pcm []int16)) (func(), error) {
 
 var _ = binary.LittleEndian
 var _ = runtime.GOOS
+
+func setClipboard(text string) error { log.Printf("[test] clipboard %d chars", len([]rune(text))); return nil }

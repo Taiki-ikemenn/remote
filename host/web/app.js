@@ -582,6 +582,13 @@ $('#kbdHide').onclick = () => openKbd(false);
 $('#kbdText').onclick = () => { const t = $('#textBar'); t.hidden = !t.hidden; if (!t.hidden) $('#textIn').focus(); };
 function sendText() { const i = $('#textIn'); if (!i.value) return; sendCtrl({ t: 'txt', text: i.value }); i.value = ''; releaseLatched(); }
 $('#textSend').onclick = sendText;
+// iPadのクリップボードをPCに入れて貼り付ける(Ctrl+V)。入力欄に文字があればそれを、なければiPadのクリップボードを使う
+$('#clipSend').onclick = async () => {
+  const i = $('#textIn'); let t = i.value;
+  if (!t && navigator.clipboard && navigator.clipboard.readText) { try { t = await navigator.clipboard.readText(); } catch { } }
+  if (!t) { toast('入力欄を長押しして「ペースト」してから、もう一度押してください', 5000); i.focus(); return; }
+  sendCtrl({ t: 'clip', text: t, paste: true }); i.value = ''; releaseLatched();
+};
 $('#textIn').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); sendText(); } });
 
 /* ================= バー・パネル ================= */
