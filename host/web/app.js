@@ -711,6 +711,21 @@ setBody.addEventListener('click', (e) => {
   }
 });
 
+/* ================= 全画面 ================= */
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+$('#btnFull').onclick = async () => {
+  const el = document.documentElement;
+  try {
+    if (fsEl()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) throw new Error('unsupported');
+    await req.call(el);
+  } catch {
+    toast('このSafariでは全画面にできません。共有ボタン →「ホーム画面に追加」から開くと、全画面で使えます', 6000);
+  }
+};
+['fullscreenchange', 'webkitfullscreenchange'].forEach((n) => document.addEventListener(n, () => { $('#btnFull').classList.toggle('on', !!fsEl()); applyView(); }));
+
 /* ================= ファイル転送 ================= */
 function closeFiles() { $('#files').hidden = true; $('#btnFile').classList.remove('on'); }
 $('#fileClose').onclick = closeFiles;
