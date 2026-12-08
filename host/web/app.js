@@ -590,6 +590,7 @@ let barTimer = 0;
 function showBar() { $('#topbar').classList.remove('hide'); clearTimeout(barTimer); barTimer = setTimeout(hideBarSoon, 4500); }
 function hideBarSoon() { if (!$('#settings').hidden) return; $('#topbar').classList.add('hide'); }
 $('#tabShow').onclick = showBar;
+$('#tabShow').addEventListener('pointerdown', (e) => { e.stopPropagation(); showBar(); });
 $('#topbar').addEventListener('pointerdown', () => { clearTimeout(barTimer); barTimer = setTimeout(hideBarSoon, 6000); });
 function closeSettings() { $('#settings').hidden = true; $('#btnSet').classList.remove('on'); }
 function closePanels() { closeSettings(); openKbd(false); closeFiles(); }

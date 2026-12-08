@@ -62,8 +62,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 .topbar{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(10px + var(--safe-t)) 14px 10px;z-index:10;transition:transform .25s,opacity .25s;background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,0))}
 .topbar.hide{transform:translateY(-110%);opacity:0;pointer-events:none}
-.tabshow{position:absolute;left:50%;top:0;transform:translateX(-50%);width:120px;height:20px;border:0;background:transparent;z-index:9}
-.tabshow::after{content:"";display:block;width:46px;height:5px;border-radius:3px;background:rgba(255,255,255,.35);margin:6px auto 0}
+.tabshow{position:absolute;left:50%;top:0;transform:translateX(-50%);width:260px;height:52px;border:0;background:transparent;z-index:9;padding-top:var(--safe-t);touch-action:manipulation}
+.tabshow::after{content:"";display:block;width:64px;height:6px;border-radius:3px;background:rgba(255,255,255,.5);margin:14px auto 0}
 .grow{flex:1}
 .rbtn{width:44px;height:44px;border-radius:22px;border:0;background:rgba(30,38,48,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:flex;align-items:center;justify-content:center;color:#fff}
 .rbtn:active{background:rgba(59,140,240,.8)}
