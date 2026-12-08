@@ -59,6 +59,7 @@ func getAPI() *webrtc.API {
 
 type Session struct {
 	dev   Device
+	ftok  string
 	pc    *webrtc.PeerConnection
 	track *webrtc.TrackLocalStaticRTP
 
@@ -143,14 +144,14 @@ func startSession(offerSDP string, dev Device) (string, error) {
 		}
 	}()
 
-	s := &Session{dev: dev, pc: pc, track: track}
+	s := &Session{dev: dev, pc: pc, track: track, ftok: randHex(16)}
 	pc.OnDataChannel(func(dc *webrtc.DataChannel) {
 		switch dc.Label() {
 		case "ctrl":
 			s.mu.Lock()
 			s.ctrl = dc
 			s.mu.Unlock()
-			dc.OnOpen(func() { s.sendState() })
+			dc.OnOpen(func() { s.sendState(); s.sendJSON(map[string]any{"t": "ftok", "tok": s.ftok}) })
 			dc.OnMessage(func(m webrtc.DataChannelMessage) { s.handleCtrl(m.Data) })
 		case "audio":
 			s.mu.Lock()

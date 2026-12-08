@@ -238,6 +238,7 @@ function onCtrl(m) {
   switch (m.t) {
     case 'state': S.state = m; updateSeg(); if (!$('#settings').hidden) renderSettings(true); break;
     case 'stats': S.stats = m; if (!$('#settings').hidden) updateStats(); break;
+    case 'ftok': S.ftok = m.tok; break;
     case 'pong': S.rtt = Math.round(performance.now() - m.ts); break;
     case 'err': toast(m.msg, 4500); break;
     case 'ok': toast(m.msg); break;
@@ -547,7 +548,7 @@ function buildShortcuts() {
 function openKbd(on) {
   const k = $('#kbd'); const show = on === undefined ? k.hidden : on;
   k.hidden = !show; $('#btnKbd').classList.toggle('on', show);
-  if (show) { closeSettings(); buildKeys(); buildShortcuts(); }
+  if (show) { closeSettings(); closeFiles(); buildKeys(); buildShortcuts(); }
 }
 $('#btnKbd').onclick = () => openKbd();
 $('#kbdHide').onclick = () => openKbd(false);
@@ -563,8 +564,8 @@ function hideBarSoon() { if (!$('#settings').hidden) return; $('#topbar').classL
 $('#tabShow').onclick = showBar;
 $('#topbar').addEventListener('pointerdown', () => { clearTimeout(barTimer); barTimer = setTimeout(hideBarSoon, 6000); });
 function closeSettings() { $('#settings').hidden = true; $('#btnSet').classList.remove('on'); }
-function closePanels() { closeSettings(); openKbd(false); }
-function openSettings() { const s = $('#settings'); if (!s.hidden) { closeSettings(); return; } openKbd(false); s.hidden = false; $('#btnSet').classList.add('on'); renderSettings(); }
+function closePanels() { closeSettings(); openKbd(false); closeFiles(); }
+function openSettings() { const s = $('#settings'); if (!s.hidden) { closeSettings(); return; } openKbd(false); closeFiles(); s.hidden = false; $('#btnSet').classList.add('on'); renderSettings(); }
 $('#btnSet').onclick = openSettings;
 $('#setClose').onclick = closeSettings;
 $('#stage').classList.toggle('hidecursor', P.hideCursor);
@@ -693,6 +694,49 @@ setBody.addEventListener('click', (e) => {
     S.self = null; ls.set('ipr.self', null); disconnect(); renderHosts(); setMsg('登録を消しました。PCの管理画面でも削除できます。');
   }
 });
+
+/* ================= ファイル転送 ================= */
+function closeFiles() { $('#files').hidden = true; $('#btnFile').classList.remove('on'); }
+$('#fileClose').onclick = closeFiles;
+$('#btnFile').onclick = () => {
+  const p = $('#files'); if (!p.hidden) { closeFiles(); return; }
+  closeSettings(); openKbd(false); p.hidden = false; $('#btnFile').classList.add('on');
+  if (!$('#fList').children.length) fileList('');
+};
+const fmtSize = (n) => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : n < 1073741824 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1073741824).toFixed(2) + ' GB';
+async function fileList(path) {
+  if (!S.ftok) { $('#fPath').textContent = '接続を待っています…'; return; }
+  try {
+    const r = await api('/api/file/list?t=' + S.ftok + '&path=' + encodeURIComponent(path));
+    $('#fPath').textContent = r.path ? r.path : 'PCの主なフォルダ';
+    const box = $('#fList'); box.innerHTML = '';
+    if (r.path) { const b = document.createElement('button'); b.className = 'frow'; b.innerHTML = '<svg class="ic"><use href="#i-folder"/></svg><span class="fn">一つ上へ</span>'; b.onclick = () => fileList(r.parent); box.appendChild(b); }
+    if (!r.entries.length) box.insertAdjacentHTML('beforeend', '<div class="stat">空のフォルダです</div>');
+    r.entries.forEach((e) => {
+      const b = document.createElement('button'); b.className = 'frow';
+      b.innerHTML = `<svg class="ic" style="${e.d ? '' : 'color:var(--sub)'}"><use href="#${e.d ? 'i-folder' : 'i-fit'}"/></svg><span class="fn">${esc(e.n)}${e.d ? '' : '<small>' + fmtSize(e.s) + '</small>'}</span>`;
+      b.onclick = () => {
+        if (e.d) fileList(e.p);
+        else { const a = document.createElement('a'); a.href = '/api/file/get?t=' + S.ftok + '&path=' + encodeURIComponent(e.p); a.download = e.n; document.body.appendChild(a); a.click(); a.remove(); toast('ダウンロードを始めます'); }
+      };
+      box.appendChild(b);
+    });
+  } catch (e) { $('#fPath').textContent = e.message; }
+}
+$('#fileUp').onchange = (ev) => {
+  const files = [...ev.target.files]; ev.target.value = '';
+  files.forEach((f) => {
+    const row = document.createElement('div'); row.className = 'upi'; row.innerHTML = `<span>${esc(f.name)}</span><span>0%</span>`;
+    $('#upList').prepend(row);
+    if (!S.ftok) { row.className = 'upi err'; row.lastChild.textContent = '未接続'; return; }
+    const x = new XMLHttpRequest();
+    x.open('POST', '/api/file/up?t=' + S.ftok + '&name=' + encodeURIComponent(f.name));
+    x.upload.onprogress = (e) => { if (e.lengthComputable) row.lastChild.textContent = Math.round(e.loaded / e.total * 100) + '%'; };
+    x.onload = () => { if (x.status === 200) { row.className = 'upi ok'; row.lastChild.textContent = '送信しました'; toast('PCの「ダウンロード/iPadRemote」に保存しました'); } else { row.className = 'upi err'; row.lastChild.textContent = '失敗'; } };
+    x.onerror = () => { row.className = 'upi err'; row.lastChild.textContent = '失敗'; };
+    x.send(f);
+  });
+};
 
 /* ================= 起動 ================= */
 buildKeypad();

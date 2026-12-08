@@ -22,6 +22,7 @@
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="i-kbd" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
   <symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4zM16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -83,6 +84,7 @@
     <button id="chipAudio" class="chip"><svg class="ic"><use href="#i-vol"/></svg><span id="audLabel">音声: 待機中</span><i id="audBars" class="bars"><b></b><b></b><b></b><b></b></i></button>
     <button id="btnFit" class="rbtn" aria-label="表示を元の大きさに"><svg class="ic"><use href="#i-fit"/></svg></button>
     <button id="btnKbd" class="rbtn" aria-label="キーボード"><svg class="ic"><use href="#i-kbd"/></svg></button>
+    <button id="btnFile" class="rbtn" aria-label="ファイル"><svg class="ic"><use href="#i-folder"/></svg></button>
     <button id="btnSet" class="rbtn" aria-label="設定"><svg class="ic"><use href="#i-gear"/></svg></button>
   </div>
   <button id="tabShow" class="tabshow" aria-label="メニューを出す"></button>
@@ -103,6 +105,19 @@
     </div>
     <div id="keys" class="keys"></div>
   </section>
+
+  <!-- ファイル -->
+  <aside id="files" class="panel" hidden>
+    <div class="panel-head"><h2>ファイル</h2><button id="fileClose" class="rbtn" aria-label="閉じる"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="panel-body" id="fileBody">
+      <div class="sec">iPadからPCへ送る</div>
+      <label class="btn primary" style="display:block;text-align:center">ファイルを選んで送る<input id="fileUp" type="file" multiple hidden></label>
+      <div id="upList" class="stat"></div>
+      <div class="sec">PCのファイルをiPadへ</div>
+      <div id="fPath" class="stat"></div>
+      <div id="fList"></div>
+    </div>
+  </aside>
 
   <!-- 設定 -->
   <aside id="settings" class="panel" hidden>

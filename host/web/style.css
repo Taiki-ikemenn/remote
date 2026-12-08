@@ -126,3 +126,10 @@ select,.num{background:var(--card2);border:1px solid var(--line);border-radius:1
 .mini.p{background:var(--acc);border-color:var(--acc);color:#fff}
 .mini.d{border-color:var(--bad);color:var(--bad);background:transparent}
 .stat{font-size:12px;color:var(--sub);line-height:1.7;margin-top:6px}
+
+.frow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 6px;border-bottom:1px solid rgba(255,255,255,.07);background:none;border-top:0;border-left:0;border-right:0;color:var(--text);font:inherit}
+.frow small{display:block;color:var(--sub);font-size:12px}
+.frow .fn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frow .ic{width:22px;height:22px;flex:none;color:var(--acc)}
+.upi{display:flex;justify-content:space-between;gap:8px;padding:4px 0}
+.upi.err{color:#ef5b5b}.upi.ok{color:#35c28b}
